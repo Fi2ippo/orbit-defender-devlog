@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Orbit Defender</title>
+    <style>
+        /* === RESET E BASE === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0d0d1a;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+            user-select: none;
+        }
+
+        /* === CANVAS === */
+        #gameCanvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* === SCHERMATE OVERLAY === */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(180deg, rgba(13, 13, 26, 0.97) 0%, rgba(20, 10, 30, 0.97) 100%);
+            z-index: 10;
+            transition: opacity 0.4s ease;
+        }
+
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Titolo principale */
+        .title-orbit {
+            font-size: clamp(2.5rem, 10vw, 5rem);
+            color: #00f0ff;
+            text-shadow: 0 0 30px #00f0ff, 0 0 60px #0080ff;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            margin-bottom: 0.2rem;
+            font-weight: 300;
+        }
+
+        .title-defender {
+            font-size: clamp(2.8rem, 12vw, 6rem);
+            color: #ff4080;
+            text-shadow: 0 0 30px #ff4080, 0 0 60px #ff2060;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            font-style: italic;
+        }
+
+        .screen .subtitle {
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            color: #ff8040;
+            text-transform: uppercase;
+            letter-spacing: 0.4em;
+            margin-bottom: 2rem;
+        }
+
+        .screen h2 {
+            font-size: clamp(2rem, 8vw, 4rem);
+            background: linear-gradient(180deg, #00f0ff 0%, #ff4080 50%, #ff8040 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .screen p {
+            font-size: clamp(0.85rem, 2vw, 1rem);
+            color: #7080a0;
+            text-align: center;
+            max-width: 80%;
+            line-height: 1.6;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .screen .score-label {
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            color: #8090a0;
+            letter-spacing: 0.2em;
+            margin-top: 1rem;
+        }
+
+        .screen .score-display {
+            font-size: clamp(2.5rem, 8vw, 4rem);
+            color: #ffa500;
+            text-shadow: 0 0 20px #ffa500, 0 0 40px #ff8000;
+            margin: 0.5rem 0 1.5rem;
+            font-weight: 700;
+        }
+
+        .btn {
+            margin-top: 1.5rem;
+            padding: 1rem 4rem;
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            color: #ffffff;
+            background: linear-gradient(135deg, #ff4080 0%, #ff2060 100%);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            box-shadow: 0 0 30px rgba(255, 64, 128, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 0 50px rgba(255, 64, 128, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid #ff4080;
+            box-shadow: 0 0 20px rgba(255, 64, 128, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 64, 128, 0.2);
+        }
+
+        /* === HUD IN GAME === */
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #hud.hidden {
+            display: none;
+        }
+
+        .hud-left {
+            display: flex;
+            gap: 10px;
+        }
+
+        .hud-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            padding: 8px 16px;
+            min-width: 100px;
+        }
+
+        .hud-box .label {
+            font-size: 0.65rem;
+            color: #00f0ff;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-bottom: 2px;
+        }
+
+        .hud-box .value {
+            font-size: 1.5rem;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        /* Combo Meter */
+        #comboMeter {
+            background: linear-gradient(135deg, #00f0ff 0%, #0080ff 100%);
+            border: none;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        #comboMeter.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        #comboMeter .combo-label {
+            font-size: 0.9rem;
+            color: #0d0d1a;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        #comboMeter .combo-value {
+            font-size: 1.2rem;
+            color: #0d0d1a;
+            font-weight: 900;
+        }
+
+        /* === BOTTOM UI === */
+        #bottomUI {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: clamp(300px, 50vw, 500px);
+            z-index: 5;
+        }
+
+        #bottomUI.hidden {
+            display: none;
+        }
+
+        .bar-container {
+            margin-bottom: 8px;
+        }
+
+        .bar-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .bar-label {
+            font-size: 0.65rem;
+            color: #00f0ff;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .bar-value {
+            font-size: 0.65rem;
+            color: #7080a0;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .bar-track {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        #energyFill {
+            background: linear-gradient(90deg, #00f0ff 0%, #0080ff 100%);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        #energyFill.ready {
+            animation: pulse-energy 0.8s infinite;
+        }
+
+        @keyframes pulse-energy {
+
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+            }
+
+            50% {
+                box-shadow: 0 0 20px rgba(0, 240, 255, 0.9);
+            }
+        }
+
+        #healthFill {
+            background: linear-gradient(90deg, #00f0ff 0%, #ff4080 50%, #ff4040 100%);
+        }
+
+        /* Hint per controlli */
+        .controls-hint {
+            position: absolute;
+            bottom: 15px;
+            left: 20px;
+            font-size: 0.6rem;
+            color: #505070;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .controls-hint span {
+            color: #7080a0;
+        }
+
+        /* === UPGRADE SCREEN === */
+        #upgradeScreen {
+            background: linear-gradient(180deg, rgba(13, 13, 26, 0.98) 0%, rgba(20, 10, 30, 0.98) 100%);
+        }
+
+        .upgrade-title {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            color: #00f0ff;
+            text-shadow: 0 0 20px #00f0ff;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            margin-bottom: 0.5rem;
+        }
+
+        .upgrade-subtitle {
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            color: #7080a0;
+            margin-bottom: 2rem;
+            letter-spacing: 0.1em;
+        }
+
+        .currency-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 2rem;
+            padding: 10px 25px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 165, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        .currency-icon {
+            font-size: 1.5rem;
+        }
+
+        .currency-value {
+            font-size: 1.8rem;
+            color: #ffa500;
+            font-weight: 700;
+        }
+
+        .upgrades-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            max-width: 700px;
+            width: 90%;
+            margin-bottom: 2rem;
+        }
+
+        .upgrade-card {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            padding: 20px;
+            text-align: center;
+            transition: border-color 0.3s, background 0.3s;
+            cursor: pointer;
+        }
+
+        .upgrade-card:hover {
+            border-color: rgba(0, 240, 255, 0.6);
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        .upgrade-card.maxed {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .upgrade-card .icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .upgrade-card .name {
+            font-size: 0.85rem;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 5px;
+        }
+
+        .upgrade-card .level {
+            font-size: 0.7rem;
+            color: #00f0ff;
+            margin-bottom: 10px;
+        }
+
+        .upgrade-card .cost {
+            font-size: 0.9rem;
+            color: #ffa500;
+            font-weight: 700;
+        }
+
+        .upgrade-card .effect {
+            font-size: 0.65rem;
+            color: #7080a0;
+            margin-top: 8px;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 15px;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Canvas di gioco -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+        <div class="hud-left">
+            <div class="hud-box">
+                <div class="label">Score</div>
+                <div class="value" id="scoreText">0</div>
+            </div>
+            <div class="hud-box">
+                <div class="label">Wave</div>
+                <div class="value" id="waveText">1</div>
+            </div>
+        </div>
+        <div id="comboMeter" class="hud-box">
+            <span class="combo-label">COMBO</span>
+            <span class="combo-value" id="comboValue">x2</span>
+        </div>
+    </div>
+
+    <!-- Bottom UI: Energy + Health bars -->
+    <div id="bottomUI" class="hidden">
+        <div class="bar-container">
+            <div class="bar-header">
+                <span class="bar-label" id="energyLabel">SHOCKWAVE READY</span>
+                <span class="bar-value">ENERGY</span>
+            </div>
+            <div class="bar-track">
+                <div class="bar-fill" id="energyFill" style="width: 0%"></div>
+            </div>
+        </div>
+        <div class="bar-container">
+            <div class="bar-header">
+                <span class="bar-label">CORE INTEGRITY</span>
+                <span class="bar-value" id="healthPercent">100%</span>
+            </div>
+            <div class="bar-track">
+                <div class="bar-fill" id="healthFill" style="width: 100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls hint -->
+    <div class="controls-hint hidden" id="controlsHint">
+        [SPACE] Trigger Shockwave
+    </div>
+
+    <!-- Schermata iniziale -->
+    <div id="startScreen" class="screen">
+        <div class="title-orbit">ORBIT</div>
+        <div class="title-defender">DEFENDER</div>
+        <p class="subtitle">Proteggi il Core centrale dai nemici in arrivo!</p>
+        <p>Muovi il mouse (o tocca) per posizionare lo scudo.</p>
+        <p>Intercetta i nemici prima che raggiungano il centro.</p>
+        <p>Premi SPAZIO per attivare la Shockwave quando l'energia è carica.</p>
+        <button class="btn" id="startBtn">GIOCA</button>
+    </div>
+
+    <!-- Schermata Game Over -->
+    <div id="gameOverScreen" class="screen hidden">
+        <h2>GAME OVER</h2>
+        <p class="score-label">Il tuo punteggio:</p>
+        <div class="score-display" id="finalScore">0</div>
+        <div class="buttons-row">
+            <button class="btn btn-secondary" id="upgradeBtn">UPGRADE</button>
+            <button class="btn" id="restartBtn">RIPROVA</button>
+        </div>
+    </div>
+
+    <!-- Schermata Upgrade -->
+    <div id="upgradeScreen" class="screen hidden">
+        <div class="upgrade-title">UPGRADE</div>
+        <p class="upgrade-subtitle">Potenzia le tue difese</p>
+
+        <div class="currency-display">
+            <span class="currency-icon">⚡</span>
+            <span class="currency-value" id="currencyDisplay">0</span>
+        </div>
+
+        <div class="upgrades-grid" id="upgradesGrid">
+            <!-- Upgrade cards generated by JS -->
+        </div>
+
+        <button class="btn" id="backToMenuBtn">GIOCA</button>
+    </div>
+
+    <script>
+        // === CONFIGURAZIONE ===
+        const CONFIG = {
+            coreRadius: 40,
+            shieldDistance: 100,
+            shieldArc: Math.PI / 3, // 60 gradi base
+            shieldThickness: 15,
+            enemySpawnRate: 1500,
+            enemyMinSpawnRate: 400,
+            enemyBaseSpeed: 1.5,
+            enemyMaxSpeed: 4,
+            maxHealth: 100,
+            particleCount: 12,
+            shakeIntensity: 8,
+            shakeDuration: 200,
+            maxEnergy: 100,
+            energyPerBlock: 8,
+            energyPerSecond: 2,
+            shockwaveRadius: 250,
+            comboDecayTime: 2000 // ms
+        };
+
+        // === UPGRADE SYSTEM ===
+        const UPGRADES = {
+            shieldWidth: {
+                name: 'Ampiezza Scudo',
+                icon: '🛡️',
+                maxLevel: 5,
+                baseCost: 500,
+                effect: (level) => `+${level * 10}° arco`,
+                apply: (level) => { CONFIG.shieldArc = (Math.PI / 3) + (level * Math.PI / 18); }
+            },
+            energyRecharge: {
+                name: 'Ricarica Energia',
+                icon: '⚡',
+                maxLevel: 5,
+                baseCost: 600,
+                effect: (level) => `+${level * 20}% velocità`,
+                apply: (level) => { CONFIG.energyPerBlock = 8 + level * 2; CONFIG.energyPerSecond = 2 + level * 0.5; }
+            },
+            shockwavePower: {
+                name: 'Potenza Shockwave',
+                icon: '💥',
+                maxLevel: 5,
+                baseCost: 700,
+                effect: (level) => `+${level * 15}% raggio`,
+                apply: (level) => { CONFIG.shockwaveRadius = 250 + level * 40; }
+            },
+            comboBonus: {
+                name: 'Bonus Combo',
+                icon: '🔥',
+                maxLevel: 5,
+                baseCost: 800,
+                effect: (level) => `+${level * 10}% moltiplicatore`,
+                apply: (level) => { comboMultiplierBonus = level * 0.1; }
+            }
+        };
+
+        let upgradeLevels = { shieldWidth: 0, energyRecharge: 0, shockwavePower: 0, comboBonus: 0 };
+        let currency = 0;
+        let comboMultiplierBonus = 0;
+
+        // Load saved data
+        function loadSaveData() {
+            try {
+                const saved = localStorage.getItem('orbitDefenderSave');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    upgradeLevels = data.upgradeLevels || upgradeLevels;
+                    currency = data.currency || 0;
+                    applyAllUpgrades();
+                }
+            } catch (e) { console.log('No save data'); }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('orbitDefenderSave', JSON.stringify({
+                    upgradeLevels,
+                    currency
+                }));
+            } catch (e) { console.log('Could not save'); }
+        }
+
+        function applyAllUpgrades() {
+            Object.keys(UPGRADES).forEach(key => {
+                UPGRADES[key].apply(upgradeLevels[key]);
+            });
+        }
+
+        // === ELEMENTI DOM ===
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const upgradeScreen = document.getElementById('upgradeScreen');
+        const hud = document.getElementById('hud');
+        const bottomUI = document.getElementById('bottomUI');
+        const controlsHint = document.getElementById('controlsHint');
+        const energyFill = document.getElementById('energyFill');
+        const energyLabel = document.getElementById('energyLabel');
+        const healthFill = document.getElementById('healthFill');
+        const healthPercent = document.getElementById('healthPercent');
+        const scoreText = document.getElementById('scoreText');
+        const waveText = document.getElementById('waveText');
+        const comboMeter = document.getElementById('comboMeter');
+        const comboValue = document.getElementById('comboValue');
+        const finalScore = document.getElementById('finalScore');
+        const currencyDisplay = document.getElementById('currencyDisplay');
+        const upgradesGrid = document.getElementById('upgradesGrid');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const upgradeBtn = document.getElementById('upgradeBtn');
+        const backToMenuBtn = document.getElementById('backToMenuBtn');
+
+        // === STATO DEL GIOCO ===
+        let gameState = 'menu';
+        let score = 0;
+        let wave = 1;
+        let health = CONFIG.maxHealth;
+        let energy = 0;
+        let combo = 0;
+        let lastComboTime = 0;
+        let shieldAngle = 0;
+        let enemies = [];
+        let particles = [];
+        let shockwaves = [];
+        let stars = [];
+        let gridLines = [];
+        let lastSpawnTime = 0;
+        let currentSpawnRate = CONFIG.enemySpawnRate;
+        let shakeTime = 0;
+        let shakeOffset = { x: 0, y: 0 };
+        let centerX, centerY;
+        let gameTime = 0;
+        let flashAlpha = 0;
+
+        // === AUDIO CONTEXT ===
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            switch (type) {
+                case 'block':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                    break;
+
+                case 'damage':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                    break;
+
+                case 'start':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.4);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                    break;
+
+                case 'gameover':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.8);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 1);
+                    osc.start(now);
+                    osc.stop(now + 1);
+                    break;
+
+                case 'shockwave':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + 0.5);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                    // Add secondary harmonic
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(400, now);
+                    osc2.frequency.exponentialRampToValueAtTime(100, now + 0.4);
+                    gain2.gain.setValueAtTime(0.3, now);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc2.start(now);
+                    osc2.stop(now + 0.5);
+                    break;
+
+                case 'combo':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600 + combo * 50, now);
+                    osc.frequency.exponentialRampToValueAtTime(800 + combo * 50, now + 0.08);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                    break;
+            }
+        }
+
+        // === RIDIMENSIONAMENTO CANVAS ===
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            centerX = canvas.width / 2;
+            centerY = canvas.height / 2;
+
+            const size = Math.min(canvas.width, canvas.height);
+            CONFIG.coreRadius = size * 0.04;
+            CONFIG.shieldDistance = size * 0.12;
+            CONFIG.shieldThickness = size * 0.015;
+
+            initGridLines();
+        }
+
+        // === GRID LINES (for background effect) ===
+        function initGridLines() {
+            gridLines = [];
+            const spacing = 40;
+            for (let x = 0; x < canvas.width; x += spacing) {
+                gridLines.push({ type: 'v', pos: x });
+            }
+            for (let y = 0; y < canvas.height; y += spacing) {
+                gridLines.push({ type: 'h', pos: y });
+            }
+        }
+
+        // === STELLE ===
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 80; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 1.5 + 0.5,
+                    alpha: Math.random() * 0.4 + 0.2,
+                    twinkle: Math.random() * 0.015
+                });
+            }
+        }
+
+        // === INPUT ===
+        function updateShieldAngle(clientX, clientY) {
+            const x = clientX - centerX;
+            const y = clientY - centerY;
+            shieldAngle = Math.atan2(y, x);
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            updateShieldAngle(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            updateShieldAngle(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            updateShieldAngle(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        // Shockwave activation
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && gameState === 'playing') {
+                e.preventDefault();
+                triggerShockwave();
+            }
+        });
+
+        canvas.addEventListener('dblclick', (e) => {
+            if (gameState === 'playing') {
+                triggerShockwave();
+            }
+        });
+
+        // === SHOCKWAVE ===
+        function triggerShockwave() {
+            if (energy < CONFIG.maxEnergy) return;
+
+            energy = 0;
+            updateEnergyUI();
+
+            shockwaves.push({
+                x: centerX,
+                y: centerY,
+                radius: CONFIG.coreRadius,
+                maxRadius: CONFIG.shockwaveRadius,
+                alpha: 1
+            });
+
+            flashAlpha = 0.3;
+            playSound('shockwave');
+
+            // Destroy all enemies caught by shockwave
+            // (will be handled in update)
+        }
+
+        // === NEMICI ===
+        function spawnEnemy() {
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.max(canvas.width, canvas.height) * 0.7;
+
+            let enemyType = 'normal';
+            let speed = CONFIG.enemyBaseSpeed + (wave - 1) * 0.2;
+            let points = 10;
+            let size = Math.min(canvas.width, canvas.height) * 0.015;
+            let color = '#ff4080';
+
+            const rand = Math.random();
+            if (wave >= 3 && rand > 0.7) {
+                enemyType = 'fast';
+                speed *= 1.8;
+                points = 20;
+                size *= 0.7;
+                color = '#ffcc00';
+            } else if (wave >= 5 && rand > 0.85) {
+                enemyType = 'big';
+                speed *= 0.6;
+                points = 30;
+                size *= 1.5;
+                color = '#ff8800';
+            }
+
+            speed = Math.min(speed, CONFIG.enemyMaxSpeed);
+
+            enemies.push({
+                x: centerX + Math.cos(angle) * distance,
+                y: centerY + Math.sin(angle) * distance,
+                speed,
+                angle,
+                type: enemyType,
+                points,
+                size,
+                color,
+                pulse: 0
+            });
+        }
+
+        // === PARTICELLE ===
+        function createParticles(x, y, color, count = CONFIG.particleCount) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+                const speed = 2 + Math.random() * 4;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1,
+                    decay: 0.02 + Math.random() * 0.02,
+                    color,
+                    size: 2 + Math.random() * 3
+                });
+            }
+        }
+
+        // === SHAKE ===
+        function triggerShake() {
+            shakeTime = CONFIG.shakeDuration;
+        }
+
+        function updateShake(deltaTime) {
+            if (shakeTime > 0) {
+                shakeTime -= deltaTime;
+                const intensity = (shakeTime / CONFIG.shakeDuration) * CONFIG.shakeIntensity;
+                shakeOffset.x = (Math.random() - 0.5) * intensity * 2;
+                shakeOffset.y = (Math.random() - 0.5) * intensity * 2;
+            } else {
+                shakeOffset.x = 0;
+                shakeOffset.y = 0;
+            }
+        }
+
+        // === COMBO SYSTEM ===
+        function incrementCombo() {
+            combo++;
+            lastComboTime = Date.now();
+            updateComboUI();
+            if (combo >= 2) playSound('combo');
+        }
+
+        function breakCombo() {
+            combo = 0;
+            updateComboUI();
+        }
+
+        function updateComboUI() {
+            if (combo >= 2) {
+                comboMeter.classList.add('active');
+                comboValue.textContent = `x${combo}`;
+            } else {
+                comboMeter.classList.remove('active');
+            }
+        }
+
+        function getComboMultiplier() {
+            if (combo < 2) return 1;
+            return 1 + (combo - 1) * 0.25 + comboMultiplierBonus;
+        }
+
+        // === ENERGY UI ===
+        function updateEnergyUI() {
+            const percent = (energy / CONFIG.maxEnergy) * 100;
+            energyFill.style.width = percent + '%';
+
+            if (energy >= CONFIG.maxEnergy) {
+                energyFill.classList.add('ready');
+                energyLabel.textContent = 'SHOCKWAVE READY';
+            } else {
+                energyFill.classList.remove('ready');
+                energyLabel.textContent = 'CHARGING...';
+            }
+        }
+
+        // === LOGICA DI GIOCO ===
+        function update(deltaTime) {
+            if (gameState !== 'playing') return;
+
+            gameTime += deltaTime;
+
+            // Passive energy recharge
+            energy = Math.min(CONFIG.maxEnergy, energy + CONFIG.energyPerSecond * (deltaTime / 1000));
+            updateEnergyUI();
+
+            // Combo decay
+            if (combo > 0 && Date.now() - lastComboTime > CONFIG.comboDecayTime) {
+                breakCombo();
+            }
+
+            // Flash decay
+            if (flashAlpha > 0) {
+                flashAlpha -= deltaTime * 0.002;
+            }
+
+            // Wave progression
+            if (gameTime > 10000 * wave) {
+                wave++;
+                waveText.textContent = wave;
+                currentSpawnRate = Math.max(
+                    CONFIG.enemyMinSpawnRate,
+                    CONFIG.enemySpawnRate - wave * 100
+                );
+            }
+
+            // Spawn enemies
+            if (Date.now() - lastSpawnTime > currentSpawnRate) {
+                spawnEnemy();
+                lastSpawnTime = Date.now();
+            }
+
+            // Update shockwaves
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.radius += deltaTime * 0.8;
+                sw.alpha = 1 - (sw.radius / sw.maxRadius);
+
+                // Destroy enemies in shockwave
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const enemy = enemies[j];
+                    const dx = enemy.x - sw.x;
+                    const dy = enemy.y - sw.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < sw.radius && dist > sw.radius - 40) {
+                        const multiplier = getComboMultiplier();
+                        score += Math.floor(enemy.points * multiplier);
+                        scoreText.textContent = formatNumber(score);
+                        createParticles(enemy.x, enemy.y, '#00f0ff', 8);
+                        enemies.splice(j, 1);
+                        incrementCombo();
+                    }
+                }
+
+                if (sw.radius >= sw.maxRadius) {
+                    shockwaves.splice(i, 1);
+                }
+            }
+
+            // Update enemies
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const enemy = enemies[i];
+
+                const dx = centerX - enemy.x;
+                const dy = centerY - enemy.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                enemy.x += (dx / dist) * enemy.speed;
+                enemy.y += (dy / dist) * enemy.speed;
+                enemy.pulse += 0.1;
+
+                // Shield collision
+                const enemyAngle = Math.atan2(enemy.y - centerY, enemy.x - centerX);
+                const angleDiff = Math.abs(normalizeAngle(enemyAngle - shieldAngle));
+
+                if (dist < CONFIG.shieldDistance + CONFIG.shieldThickness &&
+                    dist > CONFIG.shieldDistance - CONFIG.shieldThickness &&
+                    angleDiff < CONFIG.shieldArc / 2) {
+
+                    const multiplier = getComboMultiplier();
+                    score += Math.floor(enemy.points * multiplier);
+                    scoreText.textContent = formatNumber(score);
+
+                    energy = Math.min(CONFIG.maxEnergy, energy + CONFIG.energyPerBlock);
+                    updateEnergyUI();
+
+                    incrementCombo();
+                    createParticles(enemy.x, enemy.y, enemy.color);
+                    playSound('block');
+                    enemies.splice(i, 1);
+                    continue;
+                }
+
+                // Core collision
+                if (dist < CONFIG.coreRadius + enemy.size) {
+                    health -= 20;
+                    healthFill.style.width = Math.max(0, health) + '%';
+                    healthPercent.textContent = Math.max(0, health) + '%';
+                    createParticles(enemy.x, enemy.y, '#ff4040', 20);
+                    triggerShake();
+                    breakCombo();
+                    playSound('damage');
+                    enemies.splice(i, 1);
+
+                    if (health <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            updateShake(deltaTime);
+        }
+
+        function normalizeAngle(angle) {
+            while (angle > Math.PI) angle -= Math.PI * 2;
+            while (angle < -Math.PI) angle += Math.PI * 2;
+            return angle;
+        }
+
+        function formatNumber(n) {
+            return n.toLocaleString('en-US');
+        }
+
+        // === RENDERING ===
+        function draw() {
+            ctx.save();
+            ctx.translate(shakeOffset.x, shakeOffset.y);
+
+            // Dark gradient background
+            const bgGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, Math.max(canvas.width, canvas.height));
+            bgGrad.addColorStop(0, '#1a1025');
+            bgGrad.addColorStop(0.5, '#0d0d1a');
+            bgGrad.addColorStop(1, '#050508');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(-10, -10, canvas.width + 20, canvas.height + 20);
+
+            // Grid lines (subtle)
+            if (gameState === 'playing') {
+                ctx.strokeStyle = 'rgba(255, 64, 128, 0.03)';
+                ctx.lineWidth = 1;
+                gridLines.forEach(line => {
+                    ctx.beginPath();
+                    if (line.type === 'v') {
+                        ctx.moveTo(line.pos, 0);
+                        ctx.lineTo(line.pos, canvas.height);
+                    } else {
+                        ctx.moveTo(0, line.pos);
+                        ctx.lineTo(canvas.width, line.pos);
+                    }
+                    ctx.stroke();
+                });
+            }
+
+            // Stars
+            stars.forEach(star => {
+                star.alpha += star.twinkle * (Math.random() > 0.5 ? 1 : -1);
+                star.alpha = Math.max(0.1, Math.min(0.6, star.alpha));
+                ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            if (gameState === 'playing') {
+                // Orbital rings
+                ctx.strokeStyle = 'rgba(255, 64, 128, 0.08)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 10]);
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, CONFIG.shieldDistance, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Core glow
+                const coreGradient = ctx.createRadialGradient(
+                    centerX, centerY, 0,
+                    centerX, centerY, CONFIG.coreRadius * 3
+                );
+                coreGradient.addColorStop(0, 'rgba(255, 100, 150, 1)');
+                coreGradient.addColorStop(0.2, 'rgba(255, 64, 128, 0.8)');
+                coreGradient.addColorStop(0.5, 'rgba(255, 64, 128, 0.2)');
+                coreGradient.addColorStop(1, 'rgba(255, 64, 128, 0)');
+
+                ctx.fillStyle = coreGradient;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, CONFIG.coreRadius * 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core inner
+                const innerGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, CONFIG.coreRadius);
+                innerGrad.addColorStop(0, '#ffffff');
+                innerGrad.addColorStop(0.3, '#ffaacc');
+                innerGrad.addColorStop(1, '#ff4080');
+                ctx.fillStyle = innerGrad;
+                ctx.shadowColor = '#ff4080';
+                ctx.shadowBlur = 40;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, CONFIG.coreRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core diamond shape
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                const diamondSize = CONFIG.coreRadius * 0.4;
+                ctx.moveTo(centerX, centerY - diamondSize);
+                ctx.lineTo(centerX + diamondSize, centerY);
+                ctx.lineTo(centerX, centerY + diamondSize);
+                ctx.lineTo(centerX - diamondSize, centerY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Shield
+                ctx.strokeStyle = '#00f0ff';
+                ctx.lineWidth = CONFIG.shieldThickness;
+                ctx.lineCap = 'round';
+                ctx.shadowColor = '#00f0ff';
+                ctx.shadowBlur = 25;
+                ctx.beginPath();
+                ctx.arc(
+                    centerX, centerY,
+                    CONFIG.shieldDistance,
+                    shieldAngle - CONFIG.shieldArc / 2,
+                    shieldAngle + CONFIG.shieldArc / 2
+                );
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // Shockwaves
+                shockwaves.forEach(sw => {
+                    ctx.strokeStyle = `rgba(0, 240, 255, ${sw.alpha * 0.8})`;
+                    ctx.lineWidth = 4;
+                    ctx.shadowColor = '#00f0ff';
+                    ctx.shadowBlur = 20;
+                    ctx.beginPath();
+                    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${sw.alpha * 0.4})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(sw.x, sw.y, sw.radius - 10, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                });
+
+                // Enemies
+                enemies.forEach(enemy => {
+                    ctx.fillStyle = enemy.color;
+                    ctx.shadowColor = enemy.color;
+                    ctx.shadowBlur = 15;
+
+                    const pulseSize = enemy.size * (1 + Math.sin(enemy.pulse) * 0.1);
+
+                    ctx.beginPath();
+                    if (enemy.type === 'fast') {
+                        ctx.save();
+                        ctx.translate(enemy.x, enemy.y);
+                        ctx.rotate(Math.atan2(centerY - enemy.y, centerX - enemy.x));
+                        ctx.moveTo(pulseSize, 0);
+                        ctx.lineTo(-pulseSize, -pulseSize * 0.7);
+                        ctx.lineTo(-pulseSize, pulseSize * 0.7);
+                        ctx.closePath();
+                        ctx.restore();
+                    } else if (enemy.type === 'big') {
+                        for (let i = 0; i < 6; i++) {
+                            const a = (Math.PI * 2 * i) / 6;
+                            const px = enemy.x + Math.cos(a) * pulseSize;
+                            const py = enemy.y + Math.sin(a) * pulseSize;
+                            if (i === 0) ctx.moveTo(px, py);
+                            else ctx.lineTo(px, py);
+                        }
+                        ctx.closePath();
+                    } else {
+                        // Square for normal enemies (as in reference)
+                        ctx.save();
+                        ctx.translate(enemy.x, enemy.y);
+                        ctx.rotate(enemy.pulse);
+                        ctx.rect(-pulseSize, -pulseSize, pulseSize * 2, pulseSize * 2);
+                        ctx.restore();
+                    }
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                });
+
+                // Particles
+                particles.forEach(p => {
+                    ctx.globalAlpha = p.life;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+
+                // Flash effect (for shockwave)
+                if (flashAlpha > 0) {
+                    ctx.fillStyle = `rgba(0, 240, 255, ${flashAlpha})`;
+                    ctx.fillRect(-10, -10, canvas.width + 20, canvas.height + 20);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        // === GAME LOOP ===
+        let lastTime = 0;
+
+        function gameLoop(timestamp) {
+            const deltaTime = Math.min(timestamp - lastTime, 50);
+            lastTime = timestamp;
+
+            update(deltaTime);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // === GAME STATES ===
+        function startGame() {
+            initAudio();
+            gameState = 'playing';
+            score = 0;
+            wave = 1;
+            health = CONFIG.maxHealth;
+            energy = 0;
+            combo = 0;
+            enemies = [];
+            particles = [];
+            shockwaves = [];
+            gameTime = 0;
+            currentSpawnRate = CONFIG.enemySpawnRate;
+            lastSpawnTime = Date.now();
+            flashAlpha = 0;
+
+            applyAllUpgrades();
+
+            scoreText.textContent = '0';
+            waveText.textContent = '1';
+            healthFill.style.width = '100%';
+            healthPercent.textContent = '100%';
+            updateEnergyUI();
+            updateComboUI();
+
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            upgradeScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            bottomUI.classList.remove('hidden');
+            controlsHint.classList.remove('hidden');
+
+            playSound('start');
+        }
+
+        function gameOver() {
+            gameState = 'gameover';
+            finalScore.textContent = formatNumber(score);
+
+            // Add score to currency
+            currency += score;
+            saveData();
+
+            hud.classList.add('hidden');
+            bottomUI.classList.add('hidden');
+            controlsHint.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+
+            playSound('gameover');
+        }
+
+        function showUpgradeScreen() {
+            gameOverScreen.classList.add('hidden');
+            upgradeScreen.classList.remove('hidden');
+            renderUpgrades();
+        }
+
+        function renderUpgrades() {
+            currencyDisplay.textContent = formatNumber(currency);
+            upgradesGrid.innerHTML = '';
+
+            Object.keys(UPGRADES).forEach(key => {
+                const upgrade = UPGRADES[key];
+                const level = upgradeLevels[key];
+                const cost = Math.floor(upgrade.baseCost * Math.pow(1.5, level));
+                const isMaxed = level >= upgrade.maxLevel;
+                const canAfford = currency >= cost;
+
+                const card = document.createElement('div');
+                card.className = 'upgrade-card' + (isMaxed ? ' maxed' : '');
+                card.innerHTML = `
+                    <div class="icon">${upgrade.icon}</div>
+                    <div class="name">${upgrade.name}</div>
+                    <div class="level">Lv.${level} / ${upgrade.maxLevel}</div>
+                    <div class="cost">${isMaxed ? 'MAX' : '⚡ ' + formatNumber(cost)}</div>
+                    <div class="effect">${upgrade.effect(level + (isMaxed ? 0 : 1))}</div>
+                `;
+
+                if (!isMaxed && canAfford) {
+                    card.addEventListener('click', () => {
+                        currency -= cost;
+                        upgradeLevels[key]++;
+                        upgrade.apply(upgradeLevels[key]);
+                        saveData();
+                        renderUpgrades();
+                        playSound('block');
+                    });
+                } else if (!isMaxed) {
+                    card.style.opacity = '0.6';
+                }
+
+                upgradesGrid.appendChild(card);
+            });
+        }
+
+        // === EVENT LISTENERS ===
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+        upgradeBtn.addEventListener('click', showUpgradeScreen);
+        backToMenuBtn.addEventListener('click', startGame);
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initStars();
+        });
+
+        // === INIT ===
+        loadSaveData();
+        resizeCanvas();
+        initStars();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+
+</html>

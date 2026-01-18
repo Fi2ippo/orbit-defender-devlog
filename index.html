@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orbit Defender — Documentazione Interattiva</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --accent-glow: rgba(88, 166, 255, 0.3);
+            --success: #3fb950;
+            --warning: #d29922;
+            --danger: #f85149;
+            --cyan: #00f0ff;
+            --pink: #ff2d95;
+            --cyan-glow: rgba(0, 240, 255, 0.4);
+            --pink-glow: rgba(255, 45, 149, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .logo-orbit {
+            color: var(--cyan);
+            text-shadow: 0 0 10px var(--cyan-glow), 0 0 20px var(--cyan-glow), 0 0 30px var(--cyan-glow);
+        }
+
+        .logo-defender {
+            color: var(--pink);
+            text-shadow: 0 0 10px var(--pink-glow), 0 0 20px var(--pink-glow), 0 0 30px var(--pink-glow);
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 8px var(--cyan-glow));
+        }
+
+        .meta-item-static {
+            background: var(--surface);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .meta-item-static label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .meta-item-static span {
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+            text-align: left;
+        }
+
+        .meta-item {
+            background: var(--surface);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .meta-item label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .meta-item input,
+        .meta-item textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .meta-item input:focus,
+        .meta-item textarea:focus {
+            outline: none;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.5rem;
+            background: rgba(88, 166, 255, 0.05);
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .card-header:hover {
+            background: rgba(88, 166, 255, 0.1);
+        }
+
+        .card-header h2 {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-header .toggle-icon {
+            transition: transform 0.2s;
+            color: var(--text-muted);
+        }
+
+        .card.open .toggle-icon {
+            transform: rotate(90deg);
+        }
+
+        .card-body {
+            display: none;
+            padding: 1.5rem;
+        }
+
+        .card.open .card-body {
+            display: block;
+        }
+
+        /* Form elements */
+        .field {
+            margin-bottom: 1.25rem;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .field input,
+        .field textarea {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.75rem;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            resize: vertical;
+        }
+
+        .field textarea {
+            min-height: 100px;
+        }
+
+        .field textarea.prompt-field {
+            min-height: 320px;
+            font-family: 'SF Mono', Monaco, Consolas, monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .field input:focus,
+        .field textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        /* Game frame */
+        .game-frame-container {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .game-frame-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .game-frame-header h3 {
+            font-size: 1rem;
+            color: var(--accent);
+        }
+
+        .game-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-primary {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: normal;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            border-color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-iframe {
+            width: 100%;
+            height: 500px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #000;
+        }
+
+        .game-placeholder {
+            width: 100%;
+            height: 500px;
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            background: var(--bg);
+        }
+
+        /* Reference card */
+        .reference-card {
+            background: linear-gradient(135deg, rgba(163, 113, 247, 0.1), rgba(88, 166, 255, 0.1));
+        }
+
+        .reference-card .card-header {
+            background: rgba(163, 113, 247, 0.1);
+        }
+
+        .reference-text {
+            font-family: 'SF Mono', Monaco, Consolas, monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            background: var(--bg);
+            padding: 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Status indicator */
+        .status {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        .status.show {
+            opacity: 1;
+        }
+
+        .status.success {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        @media print {
+            .toolbar {
+                display: none !important;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            .toolbar {
+                flex-direction: column;
+            }
+
+            .btn {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1><span class="logo-icon">🛡️</span> <span class="logo-orbit">ORBIT</span> <span
+                    class="logo-defender">DEFENDER</span></h1>
+            <p style="color: var(--text-muted);">Documentazione Interattiva del Processo di Sviluppo</p>
+
+            <div class="meta-grid">
+                <div class="meta-item-static">
+                    <label>Autore</label>
+                    <span>Filippo Filosa</span>
+                </div>
+                <div class="meta-item">
+                    <label>Genere</label>
+                    <input type="text" id="meta-genre" value="Arcade / Difesa Radiale" onchange="saveData()">
+                    <span class="meta-print-value" id="meta-genre-print"></span>
+                </div>
+                <div class="meta-item">
+                    <label>Target</label>
+                    <input type="text" id="meta-target" value="Browser Desktop &amp; Mobile" onchange="saveData()">
+                    <span class="meta-print-value" id="meta-target-print"></span>
+                </div>
+                <div class="meta-item">
+                    <label>Controlli</label>
+                    <input type="text" id="meta-controls" value="Mouse / Touch" onchange="saveData()">
+                    <span class="meta-print-value" id="meta-controls-print"></span>
+                </div>
+                <!-- Autore moved to first position -->
+                <div class="meta-item" style="grid-column: 1 / -1;">
+                    <label>Descrizione</label>
+                    <textarea id="meta-description" rows="2"
+                        onchange="saveData()">Un arcade di difesa radiale: proteggi il core centrale intercettando i nemici con lo scudo orbitale.</textarea>
+                    <div class="meta-print-value" id="meta-description-print"></div>
+                </div>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <button class="btn btn-primary" onclick="window.open('RELAZIONE.html', '_blank')">📄 Apri Relazione</button>
+        </div>
+
+        <!-- Reference Stitch Card -->
+        <div class="card reference-card">
+            <div class="card-header" onclick="toggleCard(this.parentElement)">
+                <h2>✨ Reference (Stitch) — Prompt per Generare le Reference Grafiche</h2>
+                <span class="toggle-icon">▶</span>
+            </div>
+            <div class="card-body">
+                <div class="reference-text" id="stitch-prompt"></div>
+            </div>
+        </div>
+
+        <!-- Steps Container -->
+        <div id="steps-container"></div>
+    </div>
+
+    <div class="status" id="status">Salvato!</div>
+
+    <script>
+        // === PROMPTS ESATTI (NON MODIFICARE) ===
+        const PROMPT_0 = `Mi serve un mini-gioco arcade in un unico file HTML autosufficiente (niente librerie o asset esterni): una canvas fullscreen con look sci-fi neon e sfondo spaziale. Al centro c'è un 'core' da difendere e un arco-scudo orbitale che ruota seguendo mouse (e touch su mobile). I nemici spawnano casualmente da fuori schermo e puntano verso il centro; se impattano l'arco nello spicchio protetto vengono distrutti e aumentano il punteggio, se arrivano al core tolgono vita e fanno tremare lo schermo. Aggiungi particelle per le esplosioni e piccoli suoni generati via WebAudio (hit/danno/start/game over). Gestisci tre stati chiari (start, play, game over) con testi a schermo e click/tap per iniziare o riavviare. Usa una 'logic resolution' tipo 720x1280 con scaling responsive e codice pulito e commentato. Restituiscimi solo il contenuto completo del file HTML pronto da aprire nel browser.`;
+
+        const PROMPT_1 = `Agisci come un game designer e front-end developer esperto in mini giochi arcade per browser. Voglio che tu generi un singolo file HTML completo (tutto in uno: struttura, stile e logica nello stesso file) che funzioni offline, senza librerie esterne e senza asset esterni.
+
+Il gioco si chiama "Orbit Defender" ed è un arcade di difesa radiale: al centro c'è un "core" da proteggere, e attorno c'è uno scudo orbitale che il giocatore controlla spostando il mouse (e su mobile con il tocco). Nemici arrivano dall'esterno verso il centro. Se intercetti un nemico con lo scudo nel settore attivo lo distruggi e ottieni punti; se il nemico raggiunge il core, il core perde salute. Quando la salute arriva a zero, la partita termina.
+
+Lo stile deve essere pulito e futuristico: sfondo scuro con un effetto "spazio", un core luminoso al centro, uno scudo ad arco che segue la direzione del puntatore e nemici con forme semplici e colori accesi. Inserisci anche un effetto visivo minimo per impatto ed esplosioni (piccole particelle) e un leggero "shake" quando il core subisce danni. L'interfaccia deve essere minimal: una schermata iniziale con titolo e istruzioni, la schermata di gioco con lo score visibile, e una schermata di game over con score e invito a ricominciare.
+
+Il gioco deve essere fluido e responsive: deve adattarsi allo schermo mantenendo le proporzioni e deve funzionare bene sia con mouse sia su touch. Il ritmo deve crescere in difficoltà: col tempo (o con lo score) i nemici arrivano più spesso e alcuni possono essere più veloci o dare più punti.
+
+Aggiungi un feedback audio semplice generato direttamente dal browser (senza file audio): un suono per il blocco riuscito, uno per il danno, uno per l'avvio e uno per la fine partita. Mantieni il codice leggibile e commentato in modo essenziale.
+
+Restituisci solamente il contenuto finale del file HTML completo, senza spiegazioni aggiuntive.`;
+
+        const PROMPT_2 = `Agisci come game designer e front-end developer esperto in mini giochi arcade per browser. Stai lavorando su "Orbit Defender", un gioco già esistente in un singolo file HTML (offline, senza librerie esterne e senza asset esterni). Il codice di partenza è già disponibile nel progetto: NON devi chiedermelo e NON devi riscrivere tutto da zero. Devi fare modifiche mirate e coerenti.
+
+REFERENCE GRAFICHE (VINCOLO PRINCIPALE)
+Ti fornirò delle immagini/screenshot che rappresentano l'estetica attuale del gioco. Queste reference sono la tua "fonte di verità" visiva: palette, glow, tipografia, composizione della UI, stile dei pulsanti, densità degli elementi, atmosfera spaziale e intensità delle luci. Mantieni ESATTAMENTE quel look & feel. Ogni nuovo elemento che aggiungi deve sembrare parte dello stesso design system (stesso tipo di neon, stesso trattamento di ombre/glow, stesso ritmo di spaziatura e gerarchia).
+
+MODIFICHE DA AGGIUNGERE (SENZA CAMBIARE LO STILE)
+Voglio aggiungere una Energy Ability Bar: una barra sottile, pulita e neon, posizionata sopra la barra della salute (o nello stesso blocco UI in basso) che gestisce l'energia per una mossa speciale. L'energia si carica durante la partita (in modo naturale, per esempio con blocchi riusciti o col tempo) e quando è sufficiente permette di attivare una abilità "Shockwave del core". Lo shockwave deve essere un'onda circolare dal centro, con effetto visivo coerente alle reference (glow controllato, particelle, flash morbido) e con un suono dedicato. L'attivazione deve essere immediata e semplice (un comando chiaro e consistente con l'esperienza).
+
+Voglio aggiungere un Combo Meter discreto: un indicatore neon piccolo nell'angolo in alto a destra che non copre mai l'azione. Traccia blocchi consecutivi e genera un moltiplicatore punti. Deve crescere con performance "pulite" e decadere se interrompo la catena o se subisco danni. Deve essere leggibile ma minimal, nello stesso stile delle reference.
+
+Voglio aggiungere una schermata "Upgrade" tra una partita e l'altra (ad esempio dopo Game Over, prima di riprovare) in cui posso spendere punti/valuta per migliorare scudo e moltiplicatori, mantenendo la stessa estetica. Deve essere semplice e pulita: pochi upgrade chiari (es. ampiezza/durata scudo, ricarica energia/shockwave, moltiplicatore combo o bonus score), con feedback immediato su cosa cambia e un pulsante evidente per tornare a giocare.
+
+OUTPUT
+Aggiorna il progetto esistente applicando queste aggiunte senza alterare l'estetica delle reference. Non aggiungere spiegazioni fuori dal risultato: restituisci direttamente il codice aggiornato del singolo file HTML completo e funzionante.`;
+
+        const PROMPT_3 = `Voglio aggiungere alcuni raffinamenti UI/FX mantenendo esattamente la stessa estetica "Synthwave Pulse" (neon pulito, glow controllato, HUD minimale, focus sull'azione). Ti fornirò anche 2 immagini di reference generate: usale come guida visiva per colori, intensità del glow, tipografia e stile dei micro-feedback. Non voglio un redesign, solo un upgrade coerente.
+
+Ho integrato i raffinamenti e i micro-feedback richiesti mantenendo l'estetica Synthwave Pulse pulita e focalizzata sull'azione. Ecco le varianti UI/FX generate: Near-Miss Bonus (Premio di Precisione): quando un nemico sfiora lo scudo senza colpirlo, appare un piccolo testo flottante "+5 NEAR MISS" in cyan (azzurro neon), molto piccolo ed elegante, che scompare in meno di un secondo. Insieme, un leggero "ping" visivo sullo scudo conferma l'attivazione. Mini Menu di Pausa: un pannello centrale compatto e semi-trasparente, con testi minimali "RIPRENDI", ) "ESCI" (torna al menu principale senza perdere i punti accumulati)e "RESET" (azzera tutti i progressi e ti riporta alla schermata principale. Lo stile deve usare gli stessi bordi neon sottili dell'HUD, così sembra parte dello stesso sistema. Combo Burst (Effetto Soglia): al raggiungimento di soglie combo (x5, x10, x15 e così via) genera un "Shockline": un lampo laser sottilissimo che collega il core al punto dell'ultima collisione, accompagnato da un'onda d'urto circolare trasparente che si espande dal centro per frazioni di secondo.
+
+In più voglio anche un enemy telegraph: un segnale visivo breve e discreto sui bordi o sull'orbita esterna che anticipi la direzione da cui arriva un nemico (un blink/trace molto veloce, non invasivo), sempre nello stesso stile neon.
+
+Riepilogo di ciò che le reference mostrano e che voglio replicare nel codice: una scena gameplay con telegraph sui bordi e feedback near-miss vicino allo scudo; un overlay pausa minimale e leggibile; un momento "high intensity" dove si vede lo Shockline + onda d'urto e un indicatore combo che pulsa.
+
+Questi elementi devono essere "felt but not seen": presenti e gratificanti, ma mai invadenti e senza coprire il centro dell'azione. Implementali nel gioco esistente e mantieni tutto coerente con lo stile delle 2 reference che ti allego.`;
+
+        const STITCH_PROMPT = `Sto lavorando a un mini game browser chiamato "ORBIT DEFENDER" (arcade di difesa radiale). Il gameplay resta identico: sfondo spaziale scuro, core centrale luminoso, arco-scudo orbitale controllato da mouse/touch, nemici che convergono verso il centro, particelle ed effetti glow, UI con score/wave e schermate Start / Play / Game Over.
+Voglio che tu generi VARIANTI GRAFICHE dell'interfaccia e dello stile visivo, mantenendo la stessa struttura funzionale e gli stessi testi (in italiano) ma cambiando look & feel, colori, tipografia, micro-UI e stile degli elementi (orbite, stelle, glow, pulsanti, HUD, barra in basso).
+Crea 6 direzioni visuali diverse, ognuna coerente e "premium", e per ciascuna genera 3 schermate in alta fedeltà:
+Start screen con titolo "ORBIT DEFENDER", breve testo istruzioni in italiano e pulsante primario "GIOCA".
+Gameplay overlay: HUD in alto con "SCORE" e "WAVE", più una barra in basso (vita/progresso) e indicazioni minime. Il resto è il canvas di gioco.
+Game Over screen con "GAME OVER", label "Il tuo punteggio:" + numero grande, e pulsante "RIPROVA".
+Vincoli importanti:
+L'interfaccia deve essere leggibile su sfondo scuro, con un'estetica arcade/spaziale moderna. Usa un linguaggio visivo pulito, con glow controllato (non eccessivo), gerarchia chiara e elementi centrati. Il layout deve funzionare bene sia su desktop sia su mobile in verticale (safe area, testo non troppo piccolo). Non introdurre loghi di terzi o immagini con copyright; se usi texture/stelline devono essere generiche. Nessun elemento UI che copra il centro del canvas durante il gameplay, tranne HUD in alto e barra in basso.
+Per ogni variante, oltre alle 3 schermate, includi anche:
+Una mini guida di stile con palette (colori principali + accenti + colori testo), suggerimento font (o alternativa safe), stile pulsanti (radius, glow, ombre), e una lista di "design tokens" pronti da tradurre in CSS variables (es. bg, text, accent, danger, glow, panelOpacity). Se puoi, suggerisci anche come devono apparire core, scudo e nemici (forma e colore) in modo coerente con la variante.
+Output finale: 6 varianti nominate (es. "Neon Aurora", "Minimal Space Lab", ecc.), ognuna con 3 schermate + tokens e note sintetiche. Mantieni i testi in italiano: "Proteggi il core centrale…", "Muovi il mouse (o tocca)…", "Intercetta i nemici…", pulsanti "GIOCA" e "RIPROVA".`;
+
+        // === CONFIGURAZIONE STEP ===
+        const STEPS_CONFIG = [
+            {
+                id: 0,
+                title: "Step 0 — Ideazione",
+                defaultGoal: "Creare un prototipo minimale di mini-gioco arcade con meccanica di difesa radiale",
+                defaultPrompt: PROMPT_0
+            },
+            {
+                id: 1,
+                title: "Step 1 — Sviluppo Base",
+                defaultGoal: "Sviluppare la versione completa con gameplay, UI, audio WebAudio, stati di gioco",
+                defaultPrompt: PROMPT_1
+            },
+            {
+                id: 2,
+                title: "Step 2 — Feature Avanzate",
+                defaultGoal: "Aggiungere Energy Bar, Combo Meter, schermata Upgrade",
+                defaultPrompt: PROMPT_2
+            },
+            {
+                id: 3,
+                title: "Step 3 — Raffinamenti",
+                defaultGoal: "Implementare near-miss, pause menu, combo burst ed enemy telegraph",
+                defaultPrompt: PROMPT_3
+            }
+        ];
+
+        // === STATO APPLICAZIONE ===
+        let appData = {
+            meta: {
+                title: "Orbit Defender",
+                genre: "Arcade / Difesa Radiale",
+                target: "Browser Desktop & Mobile",
+                controls: "Mouse / Touch",
+                description: "Un arcade di difesa radiale: proteggi il core centrale intercettando i nemici con lo scudo orbitale."
+            },
+            steps: {}
+        };
+
+        // Inizializza dati step
+        STEPS_CONFIG.forEach(step => {
+            appData.steps[step.id] = {
+                goal: step.defaultGoal,
+                prompt: step.defaultPrompt
+            };
+        });
+
+        // === FUNZIONI ===
+        function toggleCard(card) {
+            card.classList.toggle('open');
+
+            // Lazy load iframe se presente e non ancora caricato
+            const iframe = card.querySelector('.game-iframe');
+            if (iframe && card.classList.contains('open') && !iframe.src) {
+                const version = iframe.dataset.version;
+                iframe.src = `game/v${version}/index.html`;
+            }
+        }
+
+        function reloadGame(version) {
+            const iframe = document.getElementById(`game-frame-${version}`);
+            if (iframe) {
+                const src = iframe.src;
+                iframe.src = '';
+                setTimeout(() => { iframe.src = src; }, 100);
+            }
+        }
+
+        function openGame(version) {
+            window.open(`game/v${version}/index.html`, '_blank');
+        }
+
+        function showStatus(message, isSuccess = true) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'status show' + (isSuccess ? ' success' : '');
+            setTimeout(() => { status.classList.remove('show'); }, 2000);
+        }
+
+        function saveData() {
+            // Leggi meta
+            // appData.meta.title removed as it's static in header
+            appData.meta.genre = document.getElementById('meta-genre').value;
+            appData.meta.target = document.getElementById('meta-target').value;
+            appData.meta.controls = document.getElementById('meta-controls').value;
+            appData.meta.description = document.getElementById('meta-description').value;
+
+            // Leggi step
+            STEPS_CONFIG.forEach(step => {
+                const goalEl = document.getElementById(`step-${step.id}-goal`);
+                const promptEl = document.getElementById(`step-${step.id}-prompt`);
+
+                if (goalEl) appData.steps[step.id].goal = goalEl.value;
+                if (promptEl) appData.steps[step.id].prompt = promptEl.value;
+            });
+
+            localStorage.setItem('orbitDefenderDocs', JSON.stringify(appData));
+            showStatus('💾 Salvato!');
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('orbitDefenderDocs');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    // Merge con defaults per preservare nuovi campi
+                    appData.meta = { ...appData.meta, ...parsed.meta };
+                    Object.keys(parsed.steps || {}).forEach(id => {
+                        if (appData.steps[id]) {
+                            appData.steps[id] = { ...appData.steps[id], ...parsed.steps[id] };
+                        }
+                    });
+                } catch (e) {
+                    console.warn('Errore caricamento dati:', e);
+                }
+            }
+        }
+
+        function applyDataToUI() {
+            // Meta
+            // document.getElementById('meta-title').value = appData.meta.title; (Removed)
+            document.getElementById('meta-genre').value = appData.meta.genre;
+            document.getElementById('meta-target').value = appData.meta.target;
+            document.getElementById('meta-controls').value = appData.meta.controls;
+            document.getElementById('meta-description').value = appData.meta.description;
+
+            // Steps
+            STEPS_CONFIG.forEach(step => {
+                const goalEl = document.getElementById(`step-${step.id}-goal`);
+                const promptEl = document.getElementById(`step-${step.id}-prompt`);
+
+                if (goalEl) goalEl.value = appData.steps[step.id].goal;
+                if (promptEl) promptEl.value = appData.steps[step.id].prompt;
+            });
+
+            // Stitch prompt
+            document.getElementById('stitch-prompt').textContent = STITCH_PROMPT;
+        }
+
+        // === PRINT FUNCTION ===
+        let originalCardStates = [];
+
+        function printDocument() {
+            saveData();
+
+            // Store original card states and open all cards
+            const cards = document.querySelectorAll('.card');
+            originalCardStates = [];
+            cards.forEach(card => {
+                originalCardStates.push(card.classList.contains('open'));
+                card.classList.add('open');
+            });
+
+            // Create print-text elements for all textareas and inputs
+            createPrintTextElements();
+
+            // Trigger print
+            window.print();
+        }
+
+        function createPrintTextElements() {
+            // Meta fields print values
+            const metaFields = [
+                // Title is static in header, no need to print input value
+                { input: 'meta-genre', print: 'meta-genre-print' },
+                { input: 'meta-target', print: 'meta-target-print' },
+                { input: 'meta-controls', print: 'meta-controls-print' },
+                { input: 'meta-description', print: 'meta-description-print' }
+            ];
+
+            metaFields.forEach(field => {
+                const inputEl = document.getElementById(field.input);
+                const printEl = document.getElementById(field.print);
+                if (inputEl && printEl) {
+                    printEl.textContent = inputEl.value;
+                }
+            });
+
+            // For each step, create/update print text divs
+            STEPS_CONFIG.forEach(step => {
+                const goalInput = document.getElementById(`step-${step.id}-goal`);
+                const promptTextarea = document.getElementById(`step-${step.id}-prompt`);
+
+                // Goal print text
+                let goalPrint = document.getElementById(`step-${step.id}-goal-print`);
+                if (!goalPrint) {
+                    goalPrint = document.createElement('div');
+                    goalPrint.id = `step-${step.id}-goal-print`;
+                    goalPrint.className = 'print-text-input';
+                    goalInput.parentNode.appendChild(goalPrint);
+                }
+                goalPrint.textContent = goalInput.value;
+
+                // Prompt print text
+                let promptPrint = document.getElementById(`step-${step.id}-prompt-print`);
+                if (!promptPrint) {
+                    promptPrint = document.createElement('div');
+                    promptPrint.id = `step-${step.id}-prompt-print`;
+                    promptPrint.className = 'print-text';
+                    promptTextarea.parentNode.appendChild(promptPrint);
+                }
+                promptPrint.textContent = promptTextarea.value;
+            });
+        }
+
+        // Restore card states after print
+        window.addEventListener('afterprint', function () {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach((card, index) => {
+                if (originalCardStates[index] === false) {
+                    card.classList.remove('open');
+                }
+            });
+        });
+
+        function renderSteps() {
+            const container = document.getElementById('steps-container');
+
+            STEPS_CONFIG.forEach(step => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header" onclick="toggleCard(this.parentElement)">
+                        <h2>🎮 ${step.title}</h2>
+                        <span class="toggle-icon">▶</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="field">
+                            <label>Obiettivo</label>
+                            <input type="text" id="step-${step.id}-goal" value="${step.defaultGoal}" onchange="saveData()">
+                        </div>
+                        
+                        <div class="field">
+                            <label>Prompt usato</label>
+                            <textarea class="prompt-field" id="step-${step.id}-prompt" onchange="saveData()">${step.defaultPrompt}</textarea>
+                        </div>
+                        
+                        <div class="game-frame-container">
+                            <div class="game-frame-header">
+                                <h3>▶ Versione ${step.id} Giocabile</h3>
+                                <div class="game-actions">
+                                    <button class="btn" onclick="event.stopPropagation(); reloadGame(${step.id})">🔄 Ricarica</button>
+                                    <a class="btn" href="game/v${step.id}/index.html" target="_blank" onclick="event.stopPropagation()">↗️ Apri in nuova scheda</a>
+                                </div>
+                            </div>
+                            <iframe class="game-iframe" id="game-frame-${step.id}" data-version="${step.id}" title="Orbit Defender v${step.id}"></iframe>
+                            
+                            <!-- Elementi visibili solo in stampa -->
+                            <div class="print-note">
+                                ⚠️ La versione interattiva è disponibile solo nella pagina web. Aprire il file HTML per giocare.
+                            </div>
+                            <img class="print-screenshot" src="screens/v${step.id}.png" alt="Screenshot v${step.id}" onerror="this.style.display='none'">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // === INIZIALIZZAZIONE ===
+        document.addEventListener('DOMContentLoaded', function () {
+            renderSteps();
+            loadData();
+            applyDataToUI();
+        });
+
+        // Salva quando chiudo la pagina
+        window.addEventListener('beforeunload', saveData);
+    </script>
+</body>
+
+</html>

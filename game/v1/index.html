@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Orbit Defender</title>
+    <style>
+        /* === RESET E BASE === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a12;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+            user-select: none;
+        }
+
+        /* === CANVAS === */
+        #gameCanvas {
+            display: block;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* === SCHERMATE OVERLAY === */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 10, 18, 0.92);
+            z-index: 10;
+            transition: opacity 0.4s ease;
+        }
+
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .screen h1 {
+            font-size: clamp(2rem, 8vw, 4rem);
+            color: #00f0ff;
+            text-shadow: 0 0 20px #00f0ff, 0 0 40px #0080ff;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+        }
+
+        .screen h2 {
+            font-size: clamp(1.2rem, 4vw, 2rem);
+            color: #ff4060;
+            text-shadow: 0 0 15px #ff4060;
+            margin-bottom: 1.5rem;
+        }
+
+        .screen p {
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            color: #8090a0;
+            text-align: center;
+            max-width: 80%;
+            line-height: 1.6;
+            margin-bottom: 0.5rem;
+        }
+
+        .screen .score-display {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            color: #ffcc00;
+            text-shadow: 0 0 15px #ffcc00;
+            margin: 1rem 0;
+        }
+
+        .btn {
+            margin-top: 2rem;
+            padding: 1rem 3rem;
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            color: #0a0a12;
+            background: linear-gradient(135deg, #00f0ff, #0080ff);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.8);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* === HUD IN GAME === */
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 2rem;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #hud.hidden {
+            display: none;
+        }
+
+        .hud-item {
+            font-size: clamp(1rem, 3vw, 1.4rem);
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .hud-item span {
+            color: #00f0ff;
+            font-weight: bold;
+        }
+
+        #healthBar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: clamp(150px, 40vw, 300px);
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        #healthBar.hidden {
+            display: none;
+        }
+
+        #healthFill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ff4060, #ff8040);
+            transition: width 0.3s ease;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Canvas di gioco -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+        <div class="hud-item">SCORE: <span id="scoreText">0</span></div>
+        <div class="hud-item">WAVE: <span id="waveText">1</span></div>
+    </div>
+
+    <!-- Barra salute -->
+    <div id="healthBar" class="hidden">
+        <div id="healthFill"></div>
+    </div>
+
+    <!-- Schermata iniziale -->
+    <div id="startScreen" class="screen">
+        <h1>Orbit Defender</h1>
+        <p>Proteggi il core centrale dai nemici in arrivo!</p>
+        <p>Muovi il mouse (o tocca) per posizionare lo scudo.</p>
+        <p>Intercetta i nemici prima che raggiungano il centro.</p>
+        <button class="btn" id="startBtn">GIOCA</button>
+    </div>
+
+    <!-- Schermata Game Over -->
+    <div id="gameOverScreen" class="screen hidden">
+        <h2>GAME OVER</h2>
+        <p>Il tuo punteggio:</p>
+        <div class="score-display" id="finalScore">0</div>
+        <button class="btn" id="restartBtn">RIPROVA</button>
+    </div>
+
+    <script>
+        // === CONFIGURAZIONE ===
+        const CONFIG = {
+            coreRadius: 40,
+            shieldDistance: 100,
+            shieldArc: Math.PI / 3, // 60 gradi
+            shieldThickness: 15,
+            enemySpawnRate: 1500, // ms iniziale
+            enemyMinSpawnRate: 400, // ms minimo
+            enemyBaseSpeed: 1.5,
+            enemyMaxSpeed: 4,
+            maxHealth: 100,
+            particleCount: 12,
+            shakeIntensity: 8,
+            shakeDuration: 200
+        };
+
+        // === ELEMENTI DOM ===
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const hud = document.getElementById('hud');
+        const healthBar = document.getElementById('healthBar');
+        const healthFill = document.getElementById('healthFill');
+        const scoreText = document.getElementById('scoreText');
+        const waveText = document.getElementById('waveText');
+        const finalScore = document.getElementById('finalScore');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // === STATO DEL GIOCO ===
+        let gameState = 'menu'; // menu, playing, gameover
+        let score = 0;
+        let wave = 1;
+        let health = CONFIG.maxHealth;
+        let shieldAngle = 0;
+        let enemies = [];
+        let particles = [];
+        let stars = [];
+        let lastSpawnTime = 0;
+        let currentSpawnRate = CONFIG.enemySpawnRate;
+        let shakeTime = 0;
+        let shakeOffset = { x: 0, y: 0 };
+        let centerX, centerY;
+        let gameTime = 0;
+
+        // === AUDIO CONTEXT ===
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Genera suoni procedurali
+        function playSound(type) {
+            if (!audioCtx) return;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            switch(type) {
+                case 'block': // Blocco riuscito
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                    break;
+                    
+                case 'damage': // Danno al core
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                    break;
+                    
+                case 'start': // Avvio partita
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.4);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                    break;
+                    
+                case 'gameover': // Fine partita
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(400, now);
+                    osc.frequency.exponentialRampToValueAtTime(100, now + 0.8);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 1);
+                    osc.start(now);
+                    osc.stop(now + 1);
+                    break;
+            }
+        }
+
+        // === RIDIMENSIONAMENTO CANVAS ===
+        function resizeCanvas() {
+            const size = Math.min(window.innerWidth, window.innerHeight) * 0.95;
+            canvas.width = size;
+            canvas.height = size;
+            centerX = canvas.width / 2;
+            centerY = canvas.height / 2;
+            
+            // Adatta parametri alla dimensione
+            CONFIG.coreRadius = size * 0.05;
+            CONFIG.shieldDistance = size * 0.15;
+            CONFIG.shieldThickness = size * 0.02;
+        }
+
+        // === INIZIALIZZAZIONE STELLE ===
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2 + 0.5,
+                    alpha: Math.random() * 0.5 + 0.3,
+                    twinkle: Math.random() * 0.02
+                });
+            }
+        }
+
+        // === GESTIONE INPUT ===
+        function updateShieldAngle(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left - centerX;
+            const y = clientY - rect.top - centerY;
+            shieldAngle = Math.atan2(y, x);
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            updateShieldAngle(e.clientX, e.clientY);
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            updateShieldAngle(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            updateShieldAngle(touch.clientX, touch.clientY);
+        }, { passive: false });
+
+        // === NEMICI ===
+        function spawnEnemy() {
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.max(canvas.width, canvas.height) * 0.7;
+            
+            // Tipi di nemici con difficoltà crescente
+            let enemyType = 'normal';
+            let speed = CONFIG.enemyBaseSpeed + (wave - 1) * 0.2;
+            let points = 10;
+            let size = canvas.width * 0.02;
+            let color = '#ff4060';
+
+            const rand = Math.random();
+            if (wave >= 3 && rand > 0.7) {
+                // Nemico veloce
+                enemyType = 'fast';
+                speed *= 1.8;
+                points = 20;
+                size *= 0.7;
+                color = '#ffcc00';
+            } else if (wave >= 5 && rand > 0.85) {
+                // Nemico grande
+                enemyType = 'big';
+                speed *= 0.6;
+                points = 30;
+                size *= 1.5;
+                color = '#ff8800';
+            }
+
+            speed = Math.min(speed, CONFIG.enemyMaxSpeed);
+
+            enemies.push({
+                x: centerX + Math.cos(angle) * distance,
+                y: centerY + Math.sin(angle) * distance,
+                speed: speed,
+                angle: angle,
+                type: enemyType,
+                points: points,
+                size: size,
+                color: color,
+                pulse: 0
+            });
+        }
+
+        // === PARTICELLE ===
+        function createParticles(x, y, color, count = CONFIG.particleCount) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+                const speed = 2 + Math.random() * 4;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1,
+                    decay: 0.02 + Math.random() * 0.02,
+                    color: color,
+                    size: 2 + Math.random() * 3
+                });
+            }
+        }
+
+        // === SHAKE SCHERMO ===
+        function triggerShake() {
+            shakeTime = CONFIG.shakeDuration;
+        }
+
+        function updateShake(deltaTime) {
+            if (shakeTime > 0) {
+                shakeTime -= deltaTime;
+                const intensity = (shakeTime / CONFIG.shakeDuration) * CONFIG.shakeIntensity;
+                shakeOffset.x = (Math.random() - 0.5) * intensity * 2;
+                shakeOffset.y = (Math.random() - 0.5) * intensity * 2;
+            } else {
+                shakeOffset.x = 0;
+                shakeOffset.y = 0;
+            }
+        }
+
+        // === LOGICA DI GIOCO ===
+        function update(deltaTime) {
+            if (gameState !== 'playing') return;
+
+            gameTime += deltaTime;
+
+            // Aumento difficoltà
+            if (gameTime > 10000 * wave) {
+                wave++;
+                waveText.textContent = wave;
+                currentSpawnRate = Math.max(
+                    CONFIG.enemyMinSpawnRate,
+                    CONFIG.enemySpawnRate - wave * 100
+                );
+            }
+
+            // Spawn nemici
+            if (Date.now() - lastSpawnTime > currentSpawnRate) {
+                spawnEnemy();
+                lastSpawnTime = Date.now();
+            }
+
+            // Aggiorna nemici
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const enemy = enemies[i];
+                
+                // Movimento verso il centro
+                const dx = centerX - enemy.x;
+                const dy = centerY - enemy.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                enemy.x += (dx / dist) * enemy.speed;
+                enemy.y += (dy / dist) * enemy.speed;
+                enemy.pulse += 0.1;
+
+                // Controlla collisione con scudo
+                const enemyAngle = Math.atan2(enemy.y - centerY, enemy.x - centerX);
+                const angleDiff = Math.abs(normalizeAngle(enemyAngle - shieldAngle));
+                
+                if (dist < CONFIG.shieldDistance + CONFIG.shieldThickness &&
+                    dist > CONFIG.shieldDistance - CONFIG.shieldThickness &&
+                    angleDiff < CONFIG.shieldArc / 2) {
+                    // Nemico bloccato
+                    score += enemy.points;
+                    scoreText.textContent = score;
+                    createParticles(enemy.x, enemy.y, enemy.color);
+                    playSound('block');
+                    enemies.splice(i, 1);
+                    continue;
+                }
+
+                // Controlla collisione con core
+                if (dist < CONFIG.coreRadius + enemy.size) {
+                    health -= 20;
+                    healthFill.style.width = Math.max(0, health) + '%';
+                    createParticles(enemy.x, enemy.y, '#ff4060', 20);
+                    triggerShake();
+                    playSound('damage');
+                    enemies.splice(i, 1);
+
+                    if (health <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+
+            // Aggiorna particelle
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.life -= p.decay;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Aggiorna shake
+            updateShake(deltaTime);
+        }
+
+        // Normalizza angolo tra -PI e PI
+        function normalizeAngle(angle) {
+            while (angle > Math.PI) angle -= Math.PI * 2;
+            while (angle < -Math.PI) angle += Math.PI * 2;
+            return angle;
+        }
+
+        // === RENDERING ===
+        function draw() {
+            ctx.save();
+            ctx.translate(shakeOffset.x, shakeOffset.y);
+
+            // Sfondo
+            ctx.fillStyle = '#0a0a12';
+            ctx.fillRect(-10, -10, canvas.width + 20, canvas.height + 20);
+
+            // Stelle
+            stars.forEach(star => {
+                star.alpha += star.twinkle * (Math.random() > 0.5 ? 1 : -1);
+                star.alpha = Math.max(0.2, Math.min(0.8, star.alpha));
+                ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            if (gameState === 'playing') {
+                // Orbite decorative
+                ctx.strokeStyle = 'rgba(0, 240, 255, 0.1)';
+                ctx.lineWidth = 1;
+                for (let r = CONFIG.coreRadius + 30; r < canvas.width / 2; r += 50) {
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Core luminoso
+                const coreGradient = ctx.createRadialGradient(
+                    centerX, centerY, 0,
+                    centerX, centerY, CONFIG.coreRadius * 2
+                );
+                coreGradient.addColorStop(0, 'rgba(0, 240, 255, 1)');
+                coreGradient.addColorStop(0.3, 'rgba(0, 180, 255, 0.8)');
+                coreGradient.addColorStop(0.6, 'rgba(0, 100, 200, 0.3)');
+                coreGradient.addColorStop(1, 'rgba(0, 50, 100, 0)');
+                
+                ctx.fillStyle = coreGradient;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, CONFIG.coreRadius * 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Core interno
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#00f0ff';
+                ctx.shadowBlur = 30;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, CONFIG.coreRadius * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Scudo
+                const shieldGradient = ctx.createLinearGradient(
+                    centerX + Math.cos(shieldAngle - CONFIG.shieldArc/2) * CONFIG.shieldDistance,
+                    centerY + Math.sin(shieldAngle - CONFIG.shieldArc/2) * CONFIG.shieldDistance,
+                    centerX + Math.cos(shieldAngle + CONFIG.shieldArc/2) * CONFIG.shieldDistance,
+                    centerY + Math.sin(shieldAngle + CONFIG.shieldArc/2) * CONFIG.shieldDistance
+                );
+                shieldGradient.addColorStop(0, 'rgba(0, 240, 255, 0.3)');
+                shieldGradient.addColorStop(0.5, 'rgba(0, 240, 255, 0.9)');
+                shieldGradient.addColorStop(1, 'rgba(0, 240, 255, 0.3)');
+
+                ctx.strokeStyle = shieldGradient;
+                ctx.lineWidth = CONFIG.shieldThickness;
+                ctx.lineCap = 'round';
+                ctx.shadowColor = '#00f0ff';
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.arc(
+                    centerX, centerY,
+                    CONFIG.shieldDistance,
+                    shieldAngle - CONFIG.shieldArc / 2,
+                    shieldAngle + CONFIG.shieldArc / 2
+                );
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                // Nemici
+                enemies.forEach(enemy => {
+                    ctx.fillStyle = enemy.color;
+                    ctx.shadowColor = enemy.color;
+                    ctx.shadowBlur = 15;
+                    
+                    const pulseSize = enemy.size * (1 + Math.sin(enemy.pulse) * 0.1);
+                    
+                    ctx.beginPath();
+                    if (enemy.type === 'fast') {
+                        // Triangolo per nemici veloci
+                        ctx.save();
+                        ctx.translate(enemy.x, enemy.y);
+                        ctx.rotate(Math.atan2(centerY - enemy.y, centerX - enemy.x));
+                        ctx.moveTo(pulseSize, 0);
+                        ctx.lineTo(-pulseSize, -pulseSize * 0.7);
+                        ctx.lineTo(-pulseSize, pulseSize * 0.7);
+                        ctx.closePath();
+                        ctx.restore();
+                    } else if (enemy.type === 'big') {
+                        // Esagono per nemici grandi
+                        for (let i = 0; i < 6; i++) {
+                            const a = (Math.PI * 2 * i) / 6;
+                            const px = enemy.x + Math.cos(a) * pulseSize;
+                            const py = enemy.y + Math.sin(a) * pulseSize;
+                            if (i === 0) ctx.moveTo(px, py);
+                            else ctx.lineTo(px, py);
+                        }
+                        ctx.closePath();
+                    } else {
+                        // Cerchio per nemici normali
+                        ctx.arc(enemy.x, enemy.y, pulseSize, 0, Math.PI * 2);
+                    }
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                });
+
+                // Particelle
+                particles.forEach(p => {
+                    ctx.globalAlpha = p.life;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+            }
+
+            ctx.restore();
+        }
+
+        // === GAME LOOP ===
+        let lastTime = 0;
+
+        function gameLoop(timestamp) {
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+
+            update(deltaTime);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // === GESTIONE STATI ===
+        function startGame() {
+            initAudio();
+            gameState = 'playing';
+            score = 0;
+            wave = 1;
+            health = CONFIG.maxHealth;
+            enemies = [];
+            particles = [];
+            gameTime = 0;
+            currentSpawnRate = CONFIG.enemySpawnRate;
+            lastSpawnTime = Date.now();
+
+            scoreText.textContent = '0';
+            waveText.textContent = '1';
+            healthFill.style.width = '100%';
+
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            healthBar.classList.remove('hidden');
+
+            playSound('start');
+        }
+
+        function gameOver() {
+            gameState = 'gameover';
+            finalScore.textContent = score;
+            
+            hud.classList.add('hidden');
+            healthBar.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+
+            playSound('gameover');
+        }
+
+        // === EVENT LISTENERS ===
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initStars();
+        });
+
+        // === INIZIALIZZAZIONE ===
+        resizeCanvas();
+        initStars();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
